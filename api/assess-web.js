@@ -2,6 +2,7 @@
 const { assessAuthorizedWebTarget } = require("../lib/web-assessment");
 const { randomUUID } = require("node:crypto");
 const requests = new Map();
+const MAX_TRACKED_CLIENTS=2000;
 module.exports = async function handler(req,res) {
   const requestId=randomUUID();
   res.setHeader("Cache-Control","no-store");
@@ -11,6 +12,7 @@ module.exports = async function handler(req,res) {
   const ip=typeof req.headers["x-forwarded-for"]==="string"?req.headers["x-forwarded-for"].split(",")[0].trim().slice(0,80):"unknown";
   const now=Date.now(), prior=requests.get(ip);
   if(prior&&now-prior<60000)return res.status(429).json({ok:false,code:"RATE_LIMITED",message:"Please wait before starting another assessment.",requestId});
+  if(requests.size>=MAX_TRACKED_CLIENTS){for(const [key,time] of requests){if(now-time>=60000)requests.delete(key);if(requests.size<MAX_TRACKED_CLIENTS)break;}if(requests.size>=MAX_TRACKED_CLIENTS)requests.delete(requests.keys().next().value);}
   requests.set(ip,now);
   try {
     const body=req.body;
