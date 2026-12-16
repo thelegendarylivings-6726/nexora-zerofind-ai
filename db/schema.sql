@@ -61,3 +61,14 @@ CREATE TABLE IF NOT EXISTS zf_assessments (
   completed_at TIMESTAMPTZ
 );
 CREATE INDEX IF NOT EXISTS zf_assessments_user_created_idx ON zf_assessments(user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS zf_remediation_decisions (
+  id BIGSERIAL PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES zf_users(id) ON DELETE CASCADE,
+  finding_id TEXT NOT NULL,
+  decision TEXT NOT NULL CHECK (decision IN ('approved_for_manual_fix','rejected')),
+  rationale TEXT NOT NULL DEFAULT '',
+  request_id TEXT NOT NULL UNIQUE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS zf_remediation_user_created_idx ON zf_remediation_decisions(user_id, created_at DESC);
