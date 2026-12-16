@@ -5,7 +5,8 @@ module.exports = function handler(req,res) {
   if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({ok:false,code:"METHOD_NOT_ALLOWED",message:"Method not allowed."});}
   const databaseConfigured=Boolean(process.env.DATABASE_URL);
   const emailConfigured=Boolean(process.env.RESEND_API_KEY&&process.env.ZEROFIND_FROM_EMAIL);
-  const aiConfigured=Boolean(process.env.ZEROFIND_AI_ENABLED==="true"&&process.env.AI_GATEWAY_API_KEY&&process.env.ZEROFIND_MODEL);
+  // AI Gateway uses Vercel OIDC in production; no static API key is required.
+  const aiConfigured=Boolean(process.env.ZEROFIND_AI_ENABLED==="true"&&process.env.ZEROFIND_MODEL);
   return res.status(200).json({
     ok:true,service:"NEXORA ZEROFIND AI API",apiVersion:"0.3.0",
     engine:"defensive-review-orchestrator",status:"operational",
