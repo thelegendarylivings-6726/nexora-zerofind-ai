@@ -5,9 +5,16 @@ module.exports = async function handler(req,res) {
   res.setHeader("Cache-Control","no-store");
   res.setHeader("X-Content-Type-Options","nosniff");
   if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({ok:false,code:"METHOD_NOT_ALLOWED",requestId});}
+  const enabled=process.env.ZEROFIND_AI_ENABLED==="true";
+  const ip=typeof req.headers["x-forwarded-for"]==="string"?req.headers["x-forwarded-for"].split(",")[0].trim().slice(0,80):"unknown";
+  const now=Date.now();
+  if(!globalThis.__zerofindAiRequests)globalThis.__zerofindAiRequests=new Map();
+  const requests=globalThis.__zerofindAiRequests, prior=requests.get(ip);
+  if(prior&&now-prior.startedAt<60000&&prior.count>=5)return res.status(429).json({ok:false,code:"RATE_LIMITED",requestId});
+  if(!prior||now-prior.startedAt>=60000)requests.set(ip,{startedAt:now,count:1});else prior.count++;
   const key=process.env.AI_GATEWAY_API_KEY;
   const model=process.env.ZEROFIND_MODEL;
-  if(!key||!model)return res.status(503).json({ok:false,code:"AI_PROVIDER_NOT_CONFIGURED",message:"AI reasoning is not enabled yet. Configure AI_GATEWAY_API_KEY and ZEROFIND_MODEL in the deployment environment.",requestId});
+  if(!enabled||!key||!model)return res.status(503).json({ok:false,code:"AI_PROVIDER_NOT_CONFIGURED",message:"AI reasoning is not enabled yet. Configure AI_GATEWAY_API_KEY and ZEROFIND_MODEL in the deployment environment.",requestId});
   const findings=req.body&&req.body.findings;
   if(!Array.isArray(findings)||findings.length>30)return res.status(400).json({ok:false,code:"INVALID_FINDINGS",requestId});
   const safe=findings.map(f=>({
