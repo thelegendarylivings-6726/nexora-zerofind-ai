@@ -32,6 +32,17 @@ jobs:
           node --check lib/web-assessment.js
           node --check api/assess-web.js
           node --check api/reason-findings.js
+          node --check api/auth/register.js
+          node --check api/auth/verify-email.js
+          node --check api/auth/login.js
+          node --check api/auth/logout.js
+          node --check api/auth/me.js
+          node --check api/domains/challenge.js
+          node --check api/domains/verify.js
+          node --check lib/db.js
+          node --check lib/auth.js
+          node -e "const fs=require('fs');const h=fs.readFileSync('index.html','utf8');const m=[...h.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];if(!m.length)process.exit(2);fs.writeFileSync('/tmp/zerofind-inline.js',m.map(x=>x[1]).join('\\n'))"
+          node --check /tmp/zerofind-inline.js
 
   production-smoke:
     if: github.event_name == 'push'
