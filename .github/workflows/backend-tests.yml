@@ -19,7 +19,8 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Install dependencies\n        run: npm install --ignore-scripts\n      - name: Run unit and API tests
+      - name: Install dependencies
+        run: npm install --ignore-scripts\n      - name: Run unit and API tests
         run: npm test
       - name: Check JavaScript syntax
         run: |
