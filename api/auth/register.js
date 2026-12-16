@@ -3,11 +3,12 @@ const crypto=require("node:crypto");
 const {promisify}=require("node:util");
 const scrypt=promisify(crypto.scrypt);
 const {query}=require("../../lib/db");
-const {hashToken,audit}=require("../../lib/auth");
+const {hashToken,audit,sameOrigin}=require("../../lib/auth");
 const {randomUUID}=require("node:crypto");
 module.exports=async function(req,res){
  const requestId=randomUUID();res.setHeader("Cache-Control","no-store");
  if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({ok:false,code:"METHOD_NOT_ALLOWED",requestId});}
+ if(!sameOrigin(req))return res.status(403).json({ok:false,code:"ORIGIN_REJECTED",requestId});
  if(!process.env.RESEND_API_KEY||!process.env.ZEROFIND_FROM_EMAIL)return res.status(503).json({ok:false,code:"EMAIL_VERIFICATION_NOT_CONFIGURED",message:"Account registration is temporarily unavailable until email verification is configured.",requestId});
  if(!req.body||typeof req.body.email!=="string"||typeof req.body.password!=="string")return res.status(400).json({ok:false,code:"INVALID_INPUT",requestId});
  const email=req.body.email.trim().toLowerCase(),password=req.body.password;
