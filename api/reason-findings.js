@@ -16,9 +16,12 @@ module.exports = async function handler(req,res) {
   const requests=globalThis.__zerofindAiRequests, prior=requests.get(ip);
   if(prior&&now-prior.startedAt<60000&&prior.count>=5)return res.status(429).json({ok:false,code:"RATE_LIMITED",requestId});
   if(!prior||now-prior.startedAt>=60000)requests.set(ip,{startedAt:now,count:1});else prior.count++;
-  const key=process.env.AI_GATEWAY_API_KEY;
+  // Vercel injects a project-scoped OIDC token into function requests.
+  // No static AI Gateway API key is required on Vercel deployments.
+  const key=typeof req.headers["x-vercel-oidc-token"]==="string"&&req.headers["x-vercel-oidc-token"] ||
+    process.env.VERCEL_OIDC_TOKEN;
   const model=process.env.ZEROFIND_MODEL;
-  if(!enabled||!key||!model)return res.status(503).json({ok:false,code:"AI_PROVIDER_NOT_CONFIGURED",message:"AI reasoning is not enabled yet. Configure AI_GATEWAY_API_KEY and ZEROFIND_MODEL in the deployment environment.",requestId});
+  if(!enabled||!key||!model)return res.status(503).json({ok:false,code:"AI_PROVIDER_NOT_CONFIGURED",message:"AI reasoning is not enabled or Vercel OIDC authentication is unavailable. Existing scan results remain unchanged.",requestId});
   const findings=req.body&&req.body.findings;
   if(!Array.isArray(findings)||findings.length>30||findings.some(f=>!f||typeof f!=="object"||Array.isArray(f)))return res.status(400).json({ok:false,code:"INVALID_FINDINGS",requestId});
   const safe=findings.map(f=>({
