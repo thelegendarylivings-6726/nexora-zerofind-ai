@@ -1,31 +1,21 @@
 # NEXORA ZEROFIND AI
 
-An early-stage defensive security research workspace. The live backend currently runs a deterministic source-code review pipeline; it is not yet a full autonomous AI cybersecurity product.
+An early-stage defensive security research workspace. The platform combines deterministic source-code heuristics with optional AI-assisted reasoning and a narrowly scoped, non-invasive HTTPS posture check.
 
-## Live capabilities
+## Available API routes
 - `GET /api/health`: service availability and declared capability check.
 - `POST /api/analyze-source`: bounded source-code static analysis.
-- Ten heuristic rules (ZF001–ZF010), severity/confidence, file and line references, and remediation guidance.
-- Defensive review orchestration: input checks → source inventory → static analysis → evidence triage → remediation plan → retest readiness.
-- Stable request IDs and customer-safe error responses that do not expose stack traces or submitted secret values.
-- GitHub Actions unit tests, syntax checks, and production smoke tests for the deployed frontend and API.
+- `POST /api/assess-web`: one unauthenticated HTTPS `GET /` observation for a domain the caller explicitly attests they own or are authorized to assess. Redirects, private/reserved IPs, IP-literal targets, non-HTTPS URLs, non-root paths, credentials and nonstandard ports are rejected. No crawling, fuzzing, payloads, login, or exploit attempts.
+- `POST /api/reason-findings`: optional AI reasoning over supplied findings using Vercel AI Gateway. Requires `AI_GATEWAY_API_KEY` and `ZEROFIND_MODEL` environment variables. It is intentionally unavailable until configured.
 
-## What it does today
-Paste source code you own or are authorized to review. The backend checks patterns such as possible hardcoded secrets, dynamic evaluation, unsafe HTML sinks, SQL concatenation, disabled TLS verification, risky command construction, weak hashes, insecure randomness, wildcard CORS and debug settings.
+## AI configuration
+Set `AI_GATEWAY_API_KEY` and `ZEROFIND_MODEL` as deployment environment variables. Do not commit secrets or paste them into source files. Model usage may incur provider charges; keep it disabled until the account owner explicitly configures and approves it. AI output is advisory, evidence-bounded and requires human review.
 
-## Important limitations
-This is deterministic heuristic static analysis, **not an LLM-powered autonomous security engine**. Findings can be false positives or false negatives. A clean report does not prove code is secure. The service does not execute submitted code, contact remote targets, exploit vulnerabilities, persist submitted source, or automatically modify files. Retest remains pending until a human applies and submits a fix.
+## Web assessment scope
+The web assessment performs one unauthenticated HTTPS root-page request, pins a DNS-resolved public IPv4 address for the request, refuses non-public IPv4 results, does not follow redirects, and observes a small set of security headers and cookie attributes. It is not a penetration test or comprehensive vulnerability scan. The authorization attestation is not legal verification; assess only assets with documented permission.
 
-## API
-- `GET /api/health`
-- `POST /api/analyze-source`
-
-Example:
-```json
-{ "filename": "app.js", "source": "const value = Math.random();" }
-```
-
-See [BACKEND.md](BACKEND.md) and [SECURITY.md](SECURITY.md) for safeguards and remaining production requirements.
+## Current limitations
+Source analysis remains heuristic and can produce false positives or false negatives. Passive web checks are narrow and cannot establish exploitability. No submitted source is executed; no target is exploited; no files are automatically changed. AI reasoning is not active until provider credentials and a model are configured. Authenticated accounts, tenant isolation, durable audit logs, global rate limiting, monitoring, backups, load testing, privacy review and independent security review remain prerequisites for customer production use.
 
 ## Responsible use
-Only review source code you own or are explicitly authorized to assess. Before customer production use, add authenticated accounts, project-level access controls, centralized rate limiting, persistent audit logs, dependency and secret scanning, monitoring/alerting, backup and restore exercises, load testing, and independent security review. LLM-assisted analysis and live web/API assessments require separately configured providers, explicit authorization scope and human approval gates.
+Only assess assets you own or are explicitly authorized to test. Human approval is required before remediation or any broader testing.
