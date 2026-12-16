@@ -20,7 +20,8 @@ jobs:
         with:
           node-version: 22
       - name: Install dependencies
-        run: npm install --ignore-scripts\n      - name: Run unit and API tests
+        run: npm install --ignore-scripts
+      - name: Run unit and API tests
         run: npm test
       - name: Check JavaScript syntax
         run: |
