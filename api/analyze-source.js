@@ -45,6 +45,7 @@ module.exports = function handler(req,res) {
     const filename=typeof body.filename==="string"?body.filename.replace(/[^\w.\-/]/g,"_").slice(0,120)||"source.txt":"source.txt";
     return res.status(200).json({ok:true,requestId:id,result:runDefensiveReview({source,filename})});
   } catch(_err) {
+    console.error(JSON.stringify({event:"analysis_failed",requestId:id,code:"TEMPORARY_ANALYSIS_FAILURE"}));
     return error(res,500,"TEMPORARY_ANALYSIS_FAILURE","We could not complete this review. It has not been confirmed as analyzed. Please retry later. Reference: "+id,id);
   }
 };
