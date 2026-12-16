@@ -32,11 +32,7 @@ jobs:
           node --check lib/web-assessment.js
           node --check api/assess-web.js
           node --check api/reason-findings.js
-          node --check api/auth/register.js
-          node --check api/auth/verify-email.js
-          node --check api/auth/login.js
-          node --check api/auth/logout.js
-          node --check api/auth/me.js
+          node --check 'api/auth/[action].js'
           node --check api/domains/challenge.js
           node --check api/domains/verify.js
           node --check api/audit/list.js
