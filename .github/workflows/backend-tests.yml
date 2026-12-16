@@ -5,6 +5,8 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  schedule:
+    - cron: "17 * * * *"
 
 permissions:
   contents: read
@@ -30,7 +32,9 @@ jobs:
           node --check lib/scanner.js
           node --check lib/engine.js
           node --check lib/web-assessment.js
+          node --check tests/web-assessment.test.js
           node --check api/assess-web.js
+          node --check api/assess-api.js
           node --check api/reason-findings.js
           node --check 'api/auth/[action].js'
           node --check api/domains/challenge.js
@@ -94,3 +98,14 @@ jobs:
           }
           run().catch(error => { console.error(error.message); process.exit(1); });
           NODE
+
+  health-monitor:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check production health
+        env:
+          BASE_URL: https://nexora-zerofind-ai.vercel.app
+        run: |
+          node -e 'fetch(process.env.BASE_URL + "/api/health", {cache:"no-store"}).then(async r => { const h = await r.json(); if (!r.ok || !h.ok || h.status !== "operational") throw new Error("Production health check failed"); console.log(JSON.stringify({status:h.status,apiVersion:h.apiVersion,readiness:h.readiness})); }).catch(e => { console.error(e.message); process.exit(1); })'
