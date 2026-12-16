@@ -9,7 +9,7 @@ An early-stage defensive security research workspace. The platform combines dete
 - `POST /api/reason-findings`: optional AI reasoning over supplied findings using Vercel AI Gateway. Requires `AI_GATEWAY_API_KEY` and `ZEROFIND_MODEL` environment variables. It is intentionally unavailable until configured.
 
 ## AI configuration
-Set `AI_GATEWAY_API_KEY` and `ZEROFIND_MODEL` as deployment environment variables. Do not commit secrets or paste them into source files. Model usage may incur provider charges; keep it disabled until the account owner explicitly configures and approves it. AI output is advisory, evidence-bounded and requires human review.
+Set `ZEROFIND_AI_ENABLED=true`, `AI_GATEWAY_API_KEY` and `ZEROFIND_MODEL` as deployment environment variables. All three are required. Do not commit secrets or paste them into source files. Model usage may incur provider charges; keep it disabled until the account owner explicitly configures and approves it. AI output is advisory, evidence-bounded and requires human review.
 
 ## Web assessment scope
 The web assessment performs one unauthenticated HTTPS root-page request, pins a DNS-resolved public IPv4 address for the request, refuses non-public IPv4 results, does not follow redirects, and observes a small set of security headers and cookie attributes. It is not a penetration test or comprehensive vulnerability scan. The authorization attestation is not legal verification; assess only assets with documented permission.
