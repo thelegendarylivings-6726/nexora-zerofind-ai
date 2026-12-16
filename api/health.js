@@ -9,9 +9,9 @@ module.exports = function handler(req,res) {
   return res.status(200).json({
     ok:true,service:"NEXORA ZEROFIND AI API",apiVersion:"0.3.0",
     engine:"defensive-review-orchestrator",status:"operational",
-    capabilities:["health-check","source-code-static-analysis","risk-triage","remediation-planning","passive-authorized-https-posture-check","customer-auth-api","dns-domain-verification-api","persistent-audit-api","human-remediation-decision-api","optional-ai-reasoning-api"],
+    capabilities:["health-check","source-code-static-analysis","risk-triage","remediation-planning","passive-authorized-https-posture-check","passive-authorized-api-endpoint-review","customer-auth-api","dns-domain-verification-api","persistent-audit-api","human-remediation-decision-api","optional-ai-reasoning-api"],
     readiness:{databaseConfigured,emailVerificationConfigured:emailConfigured,aiReasoningEnabled:aiConfigured,customerAuthAvailable:databaseConfigured&&emailConfigured,persistentAuditAvailable:databaseConfigured,domainVerificationAvailable:databaseConfigured},
-    limitations:[...(databaseConfigured?[]:["postgres-database-not-configured"]),...(emailConfigured?[]:["email-verification-provider-not-configured"]),...(aiConfigured?[]:["ai-provider-not-enabled"]), "web-assessment-is-single-unauthenticated-root-request-only","no-crawling-or-active-penetration-testing","no-code-execution","no-automatic-source-remediation"],
+    limitations:[...(databaseConfigured?[]:["postgres-database-not-configured"]),...(emailConfigured?[]:["email-verification-provider-not-configured"]),...(aiConfigured?[]:["ai-provider-not-enabled"]), "web-and-api-assessment-is-limited-to-passive-read-only-requests","no-crawling-or-active-penetration-testing","no-code-execution","no-automatic-source-remediation"],
     note:"Service availability is not a security certification. Customer accounts, domain verification and audit persistence require the database; registration also requires email delivery."
   });
 };
