@@ -22,3 +22,14 @@ test("web assessment requires a verified authenticated account",async()=>{
 test("AI reasoning requires customer authentication before provider access",async()=>{
  const r=await invoke(reasonHandler,{findings:[]});assert.equal(r.statusCode,401);assert.equal(r.payload.code,"AUTHENTICATION_REQUIRED");
 });
+
+const {assessAuthorizedApiEndpoints}=require("../lib/web-assessment");
+test("API endpoint assessment rejects mutation methods before network access",async()=>{
+ await assert.rejects(()=>assessAuthorizedApiEndpoints([{url:"https://example.com/api/delete",method:"DELETE"}],"example.com"),/INVALID_ENDPOINTS/);
+});
+test("API endpoint assessment rejects cross-domain targets before network access",async()=>{
+ await assert.rejects(()=>assessAuthorizedApiEndpoints([{url:"https://other.example.net/health",method:"GET"}],"example.com"),/DOMAIN_NOT_VERIFIED/);
+});
+test("API endpoint assessment rejects request bodies and unsupported method descriptors",async()=>{
+ await assert.rejects(()=>assessAuthorizedApiEndpoints([{url:"https://example.com/health",method:"POST"}],"example.com"),/INVALID_ENDPOINTS/);
+});
