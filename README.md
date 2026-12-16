@@ -5,7 +5,8 @@ An early-stage defensive security research workspace. The platform combines dete
 ## Available API routes
 - `GET /api/health`: service availability and declared capability check.
 - `POST /api/analyze-source`: bounded source-code static analysis.
-- `POST /api/assess-web`: one unauthenticated HTTPS `GET /` observation for a domain the caller explicitly attests they own or are authorized to assess. Redirects, private/reserved IPs, IP-literal targets, non-HTTPS URLs, non-root paths, credentials and nonstandard ports are rejected. No crawling, fuzzing, payloads, login, or exploit attempts.
+- `POST /api/assess-web`: one HTTPS `GET /` observation for a DNS-verified customer domain. Redirects, private/reserved IPs, IP-literal targets, non-HTTPS URLs, non-root paths, credentials and nonstandard ports are rejected.
+- `POST /api/assess-api`: up to 10 explicitly supplied HTTPS API endpoints on a DNS-verified domain, using only GET, HEAD or OPTIONS with no request body or authentication. No crawling, fuzzing, payloads, login, mutation methods, or exploit attempts.
 - `POST /api/reason-findings`: optional AI reasoning over supplied findings using Vercel AI Gateway. Requires `AI_GATEWAY_API_KEY` and `ZEROFIND_MODEL` environment variables. It is intentionally unavailable until configured.
 
 ## AI configuration
