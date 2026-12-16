@@ -1,10 +1,13 @@
-name: Backend tests
+name: Backend tests and production smoke test
 
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -16,5 +19,64 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Run scanner tests
+      - name: Run unit and API tests
         run: npm test
+      - name: Check JavaScript syntax
+        run: |
+          node --check api/health.js
+          node --check api/analyze-source.js
+          node --check lib/scanner.js
+          node --check lib/engine.js
+
+  production-smoke:
+    if: github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check live production frontend and API end-to-end
+        env:
+          BASE_URL: https://nexora-zerofind-ai.vercel.app
+        run: |
+          node <<'NODE'
+          const base = process.env.BASE_URL;
+          const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+          async function run() {
+            let ready = false;
+            for (let attempt = 1; attempt <= 60; attempt++) {
+              try {
+                const page = await fetch(base, { cache: "no-store" });
+                const html = await page.text();
+                const health = await fetch(base + "/api/health", { cache: "no-store" });
+                const status = await health.json();
+                if (page.ok && html.includes("NEXORA ZEROFIND AI") &&
+                    health.ok && status.apiVersion === "0.2.0" &&
+                    status.engine === "defensive-review-orchestrator") {
+                  ready = true;
+                  break;
+                }
+              } catch (_) {}
+              await sleep(5000);
+            }
+            if (!ready) throw new Error("Latest production frontend/API did not become ready in time.");
+            const source = 'const api_key = "e2e-test-secret-value";\neval(userInput);';
+            const response = await fetch(base + "/api/analyze-source", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ filename: "production-smoke.js", source })
+            });
+            const payload = await response.json();
+            if (!response.ok || !payload.ok) throw new Error("Production analysis request failed with HTTP " + response.status);
+            const result = payload.result;
+            if (!result || result.engine.version !== "0.2.0" ||
+                result.status !== "completed_with_review_required" ||
+                !result.report.findings.some(x => x.id === "ZF001") ||
+                !result.report.findings.some(x => x.id === "ZF002") ||
+                result.safety.sourceExecuted !== false ||
+                JSON.stringify(payload).includes("e2e-test-secret-value")) {
+              throw new Error("Production analysis response did not satisfy the smoke-test assertions.");
+            }
+            console.log("Production smoke test passed: frontend, health, POST analysis, findings and secret non-disclosure.");
+          }
+          run().catch(error => { console.error(error.message); process.exit(1); });
+          NODE
