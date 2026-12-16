@@ -13,5 +13,5 @@ test("runs ordered defensive stages and marks approval boundaries",()=>{
 test("clean source does not claim the system is secure",()=>{
  const result=runDefensiveReview({source:"const value = 42;"});
  assert.equal(result.report.findingCount,0);
- assert.match(result.report.limitations.join(" ")/no findings does not mean the code is secure/i);
+ assert.match(result.report.limitations.join(" "), /no findings does not mean the code is secure/i);
 });
