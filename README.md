@@ -19,3 +19,26 @@ Source analysis remains heuristic and can produce false positives or false negat
 
 ## Responsible use
 Only assess assets you own or are explicitly authorized to test. Human approval is required before remediation or any broader testing.
+
+
+## Customer accounts, domain proof and audit trail
+The account APIs use PostgreSQL (pg) and the SQL schema in db/schema.sql. Apply that schema to a PostgreSQL database before enabling customer registration. Configure DATABASE_URL as an encrypted Vercel production environment variable. Use a managed PostgreSQL provider with TLS; keep credentials out of Git.
+- POST /api/auth/register: creates a pending account and sends a 30-minute email verification link through Resend.
+- GET /api/auth/verify-email?token=...: consumes a single-use verification token.
+- POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me: secure HttpOnly session cookie.
+- POST /api/domains/challenge: issues a per-account DNS TXT proof.
+- POST /api/domains/verify: confirms the DNS TXT proof. Verified apex domains authorize their subdomains.
+- GET /api/audit/list: returns the signed-in customer's latest 100 audit events.
+- POST /api/remediation/decision: records approve/reject decisions for manual fixes; it never changes source files or deploys code.
+- POST /api/assess-web and POST /api/reason-findings require a verified customer account. Web assessment additionally requires a DNS-verified domain.
+
+Configure RESEND_API_KEY and ZEROFIND_FROM_EMAIL for email verification. Registration fails closed until both are configured. Set PUBLIC_APP_URL only if the production app URL changes. Database and email provider credentials must be configured in Vercel encrypted environment variables, never in source control.
+
+## Deployment setup still required
+1. Provision a PostgreSQL database on a provider/plan you approve and apply db/schema.sql.
+2. Add DATABASE_URL to Vercel Production as an encrypted secret.
+3. Configure a verified sender with Resend, then add RESEND_API_KEY and ZEROFIND_FROM_EMAIL.
+4. Redeploy and confirm the health endpoint reports database and email readiness.
+5. Create an AI Gateway key with an explicit expiry and spend cap, store it as AI_GATEWAY_API_KEY, then enable AI only after authenticated end-to-end tests.
+
+The current deployment has no PostgreSQL or email provider configured. These account, domain-proof, persistent-audit and remediation-decision APIs are implemented but cannot operate until the required services and schema are configured.
