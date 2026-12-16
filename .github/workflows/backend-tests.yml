@@ -39,6 +39,8 @@ jobs:
           node --check api/auth/me.js
           node --check api/domains/challenge.js
           node --check api/domains/verify.js
+          node --check api/audit/list.js
+          node --check api/remediation/decision.js
           node --check lib/db.js
           node --check lib/auth.js
           node -e "const fs=require('fs');const h=fs.readFileSync('index.html','utf8');const m=[...h.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)];if(!m.length)process.exit(2);fs.writeFileSync('/tmp/zerofind-inline.js',m.map(x=>x[1]).join('\\n'))"
@@ -66,7 +68,7 @@ jobs:
                 const health = await fetch(base + "/api/health", { cache: "no-store" });
                 const status = await health.json();
                 if (page.ok && html.includes("NEXORA ZEROFIND AI") &&
-                    health.ok && status.apiVersion === "0.2.0" &&
+                    health.ok && status.apiVersion === "0.3.0" &&
                     status.engine === "defensive-review-orchestrator") {
                   ready = true;
                   break;
