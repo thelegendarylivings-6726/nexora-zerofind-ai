@@ -13,7 +13,7 @@ function invoke({ method = "POST", body, headers = {} } = {}) {
     status(code) { this.statusCode = code; return this; },
     json(value) { this.payload = value; return this; }
   };
-  handler({ method, body, headers: { "x-forwarded-for": "198.51.100." + Math.floor(Math.random() * 200 + 1), ...headers } }, response);
+  handler({ method, body, headers: { "x-forwarded-for": "198.51.100.77", ...headers } }, response);
   return response;
 }
 
