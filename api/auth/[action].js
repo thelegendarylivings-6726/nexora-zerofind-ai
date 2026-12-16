@@ -5,6 +5,13 @@ const scrypt=promisify(crypto.scrypt);
 const {query}=require("../../lib/db");
 const {hashToken,parseCookies,setSessionCookie,clearSessionCookie,requireUser,audit,sameOrigin}=require("../../lib/auth");
 const {randomUUID}=require("node:crypto");
+const authAttempts=new Map();
+function blocked(req,action,limit,windowMs){
+ const ip=typeof req.headers["x-forwarded-for"]==="string"?req.headers["x-forwarded-for"].split(",")[0].trim().slice(0,80):"unknown";
+ const key=action+":"+ip,now=Date.now(),entry=authAttempts.get(key);
+ if(!entry||now-entry.startedAt>=windowMs){if(authAttempts.size>3000)authAttempts.delete(authAttempts.keys().next().value);authAttempts.set(key,{startedAt:now,count:1});return false;}
+ entry.count++;return entry.count>limit;
+}
 
 module.exports=async function handler(req,res){
  const action=String(req.query?.action||"");
@@ -12,6 +19,7 @@ module.exports=async function handler(req,res){
  if(action==="register"){
   if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({ok:false,requestId});}
   if(!sameOrigin(req))return res.status(403).json({ok:false,code:"ORIGIN_REJECTED",requestId});
+  if(blocked(req,"register",5,600000))return res.status(429).json({ok:false,code:"RATE_LIMITED",message:"Too many registration attempts. Please try again later.",requestId});
   if(!process.env.RESEND_API_KEY||!process.env.ZEROFIND_FROM_EMAIL)return res.status(503).json({ok:false,code:"EMAIL_VERIFICATION_NOT_CONFIGURED",message:"Account registration is temporarily unavailable until email verification is configured.",requestId});
   if(!req.body||typeof req.body.email!=="string"||typeof req.body.password!=="string")return res.status(400).json({ok:false,code:"INVALID_INPUT",requestId});
   const email=req.body.email.trim().toLowerCase(),password=req.body.password;
@@ -43,6 +51,7 @@ module.exports=async function handler(req,res){
  if(action==="login"){
   if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({ok:false,requestId});}
   if(!sameOrigin(req))return res.status(403).json({ok:false,code:"ORIGIN_REJECTED",requestId});
+  if(blocked(req,"login",10,900000))return res.status(429).json({ok:false,code:"RATE_LIMITED",message:"Too many sign-in attempts. Please try again later.",requestId});
   if(!req.body||typeof req.body.email!=="string"||typeof req.body.password!=="string")return res.status(400).json({ok:false,code:"INVALID_INPUT",requestId});
   try{
    const result=await query("SELECT id,email,password_hash,email_verified_at FROM zf_users WHERE email=$1 AND disabled_at IS NULL LIMIT 1",[req.body.email.trim().toLowerCase()]);
