@@ -3,11 +3,15 @@ module.exports = function handler(req,res) {
   res.setHeader("Cache-Control","no-store");
   res.setHeader("X-Content-Type-Options","nosniff");
   if(req.method!=="GET"){res.setHeader("Allow","GET");return res.status(405).json({ok:false,code:"METHOD_NOT_ALLOWED",message:"Method not allowed."});}
+  const databaseConfigured=Boolean(process.env.DATABASE_URL);
+  const emailConfigured=Boolean(process.env.RESEND_API_KEY&&process.env.ZEROFIND_FROM_EMAIL);
+  const aiConfigured=Boolean(process.env.ZEROFIND_AI_ENABLED==="true"&&process.env.AI_GATEWAY_API_KEY&&process.env.ZEROFIND_MODEL);
   return res.status(200).json({
-    ok:true,service:"NEXORA ZEROFIND AI API",apiVersion:"0.2.0",
+    ok:true,service:"NEXORA ZEROFIND AI API",apiVersion:"0.3.0",
     engine:"defensive-review-orchestrator",status:"operational",
-    capabilities:["health-check","source-code-static-analysis","risk-triage","remediation-planning","non-invasive-authorized-https-posture-check","optional-ai-reasoning-endpoint"],
-    limitations:[...(process.env.ZEROFIND_AI_ENABLED==="true"&&process.env.AI_GATEWAY_API_KEY&&process.env.ZEROFIND_MODEL?[]:["ai-provider-not-configured"]), "web-assessment-is-single-unauthenticated-root-request-only","no-crawling-or-active-penetration-testing","no-code-execution","no-automatic-remediation"],
-    note:"Health indicates service availability only; it does not certify scan accuracy or end-to-end readiness."
+    capabilities:["health-check","source-code-static-analysis","risk-triage","remediation-planning","passive-authorized-https-posture-check","customer-auth-api","dns-domain-verification-api","persistent-audit-api","human-remediation-decision-api","optional-ai-reasoning-api"],
+    readiness:{databaseConfigured,emailVerificationConfigured:emailConfigured,aiReasoningEnabled:aiConfigured,customerAuthAvailable:databaseConfigured&&emailConfigured,persistentAuditAvailable:databaseConfigured,domainVerificationAvailable:databaseConfigured},
+    limitations:[...(databaseConfigured?[]:["postgres-database-not-configured"]),...(emailConfigured?[]:["email-verification-provider-not-configured"]),...(aiConfigured?[]:["ai-provider-not-enabled"]), "web-assessment-is-single-unauthenticated-root-request-only","no-crawling-or-active-penetration-testing","no-code-execution","no-automatic-source-remediation"],
+    note:"Service availability is not a security certification. Customer accounts, domain verification and audit persistence require the database; registration also requires email delivery."
   });
 };
