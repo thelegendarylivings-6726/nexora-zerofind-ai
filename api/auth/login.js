@@ -1,10 +1,11 @@
 "use strict";
 const crypto=require("node:crypto");const {promisify}=require("node:util");const scrypt=promisify(crypto.scrypt);
-const {query}=require("../../lib/db");const {hashToken,setSessionCookie,audit}=require("../../lib/auth");
+const {query}=require("../../lib/db");const {hashToken,setSessionCookie,audit,sameOrigin}=require("../../lib/auth");
 const {randomUUID}=require("node:crypto");
 module.exports=async function(req,res){
  const requestId=randomUUID();res.setHeader("Cache-Control","no-store");
  if(req.method!=="POST"){res.setHeader("Allow","POST");return res.status(405).json({ok:false,code:"METHOD_NOT_ALLOWED",requestId});}
+ if(!sameOrigin(req))return res.status(403).json({ok:false,code:"ORIGIN_REJECTED",requestId});
  if(!req.body||typeof req.body.email!=="string"||typeof req.body.password!=="string")return res.status(400).json({ok:false,code:"INVALID_INPUT",requestId});
  try{
   const result=await query("SELECT id,email,password_hash,email_verified_at FROM zf_users WHERE email=$1 AND disabled_at IS NULL LIMIT 1",[req.body.email.trim().toLowerCase()]);
