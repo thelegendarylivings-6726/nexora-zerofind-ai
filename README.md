@@ -1,45 +1,40 @@
 # NEXORA ZEROFIND AI
 
-An early-stage defensive security research workspace. The platform combines deterministic source-code heuristics with optional AI-assisted reasoning and a narrowly scoped, non-invasive HTTPS posture check.
+An early-stage defensive security research workspace. It combines deterministic source-code heuristics, optional AI-assisted reasoning (disabled until zero-cost access is verified), and narrowly scoped passive HTTPS checks.
 
-## Available API routes
-- `GET /api/health`: service availability and declared capability check.
-- `POST /api/analyze-source`: bounded source-code static analysis.
-- `POST /api/assess-web`: one HTTPS `GET /` observation for a DNS-verified customer domain. Redirects, private/reserved IPs, IP-literal targets, non-HTTPS URLs, non-root paths, credentials and nonstandard ports are rejected.
-- `POST /api/assess-api`: up to 10 explicitly supplied HTTPS API endpoints on a DNS-verified domain, using only GET, HEAD or OPTIONS with no request body or authentication. No crawling, fuzzing, payloads, login, mutation methods, or exploit attempts.
-- `POST /api/reason-findings`: optional AI reasoning over supplied findings using Vercel AI Gateway. Requires `AI_GATEWAY_API_KEY` and `ZEROFIND_MODEL` environment variables. It is intentionally unavailable until configured.
+## API routes
+- `GET /api/health`: service availability and readiness flags.
+- `POST /api/analyze-source`: bounded static source analysis (128 KB / 3,000 lines).
+- `POST /api/assess-web`: one HTTPS root-page posture observation for a DNS-verified customer domain.
+- `POST /api/assess-api`: up to 10 explicitly supplied HTTPS endpoints on a DNS-verified domain; GET, HEAD or OPTIONS only.
+- `POST /api/reason-findings`: optional evidence-bounded AI reasoning through Vercel AI Gateway. Requires a signed-in account and explicit provider enablement.
+- `POST /api/remediation/sandbox`: authenticated isolated patch preview for selected findings. The current deterministic auto-fix supports only simple JavaScript/TypeScript hardcoded-secret declarations (ZF001); other rules are returned for manual remediation.
+- `POST /api/remediation/retest`: authenticated static re-analysis of the user-submitted sandbox result; stores only hashes and finding metadata, not source text.
+- `POST /api/remediation/decision`: records approve/reject decisions; does not change source files or deploy code.
+- `GET /api/audit/list`: returns the signed-in user's latest 100 audit events.
+- `POST /api/auth/register`, `GET /api/auth/verify-email`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`: customer account APIs.
+- `POST /api/domains/challenge`, `POST /api/domains/verify`: DNS TXT domain ownership proof.
 
-## AI configuration
-Set `ZEROFIND_AI_ENABLED=true`, `AI_GATEWAY_API_KEY` and `ZEROFIND_MODEL` as deployment environment variables. All three are required. Do not commit secrets or paste them into source files. Model usage may incur provider charges; keep it disabled until the account owner explicitly configures and approves it. AI output is advisory, evidence-bounded and requires human review.
+## Free-first configuration
+The project uses its existing PostgreSQL connection and no new paid database. Email verification is implemented using Resend's free tier, but the account owner must create a free provider account, verify a sender/domain and add `RESEND_API_KEY` plus `ZEROFIND_FROM_EMAIL` as encrypted Vercel environment variables. Registration fails closed until then; email verification is not bypassed.
 
-## Web assessment scope
-The web assessment performs one unauthenticated HTTPS root-page request, pins a DNS-resolved public IPv4 address for the request, refuses non-public IPv4 results, does not follow redirects, and observes a small set of security headers and cookie attributes. It is not a penetration test or comprehensive vulnerability scan. The authorization attestation is not legal verification; assess only assets with documented permission.
+AI reasoning is currently disabled in Production to prevent accidental usage charges. Vercel AI Gateway OIDC can be used in Vercel deployments, but free AI credits may require payment-method verification and model usage can be billable. Do not enable it until a genuinely zero-cost route is confirmed. No AI Gateway key, payment method, paid plan or budget has been created by this project change.
 
-## Current limitations
-Source analysis remains heuristic and can produce false positives or false negatives. Passive web checks are narrow and cannot establish exploitability. No submitted source is executed; no target is exploited; no files are automatically changed. AI reasoning is not active until provider credentials and a model are configured. Authenticated accounts, tenant isolation, durable audit logs, global rate limiting, monitoring, backups, load testing, privacy review and independent security review remain prerequisites for customer production use.
+## Website and API assessment scope
+The web assessment performs one unauthenticated HTTPS request and observes selected headers/cookie attributes. API assessment is limited to explicitly supplied read-only GET, HEAD or OPTIONS requests on a verified domain. Redirects, private/reserved IPs, IP-literal targets, non-HTTPS URLs, credentials and nonstandard ports are rejected. No crawling, fuzzing, payload injection, authentication attempts, mutation methods, exploitation or penetration testing is performed. The authorization attestation is not legal verification; assess only assets with documented permission.
+
+## Sandbox and retesting safety
+Sandbox previews never write to a repository or production environment. The only current automatic patch replaces a simple JavaScript/TypeScript hardcoded secret literal with a `process.env.*` reference; the matching environment variable must be configured securely by the developer. Unsupported patterns remain manual-review items. Retesting reruns static rules on submitted text only. No submitted code is executed, and no production files are changed.
+
+The database schema in `db/schema.sql` includes the sandbox run metadata table. The additive `zf_sandbox_runs` table and index have been applied to the existing Neon PostgreSQL database. Raw source code is not persisted by the sandbox APIs.
+
+## Remaining prerequisites
+- Configure a free email sender before customer registration/login can be exercised end-to-end.
+- Confirm a truly free AI inference route before enabling model calls.
+- Add authenticated customer UI for account/domain/audit/sandbox workflows.
+- Expand auto-fix rules only where a safe, deterministic transformation can be proven.
+- Run GitHub Actions, preview deployment tests and production E2E tests after the branch is reviewed and merged.
+- Complete independent security, privacy, load, monitoring and backup reviews before commercial production use.
 
 ## Responsible use
-Only assess assets you own or are explicitly authorized to test. Human approval is required before remediation or any broader testing.
-
-
-## Customer accounts, domain proof and audit trail
-The account APIs use PostgreSQL (pg) and the SQL schema in db/schema.sql. Apply that schema to a PostgreSQL database before enabling customer registration. Configure DATABASE_URL as an encrypted Vercel production environment variable. Use a managed PostgreSQL provider with TLS; keep credentials out of Git.
-- POST /api/auth/register: creates a pending account and sends a 30-minute email verification link through Resend.
-- GET /api/auth/verify-email?token=...: consumes a single-use verification token.
-- POST /api/auth/login, POST /api/auth/logout, GET /api/auth/me: secure HttpOnly session cookie.
-- POST /api/domains/challenge: issues a per-account DNS TXT proof.
-- POST /api/domains/verify: confirms the DNS TXT proof. Verified apex domains authorize their subdomains.
-- GET /api/audit/list: returns the signed-in customer's latest 100 audit events.
-- POST /api/remediation/decision: records approve/reject decisions for manual fixes; it never changes source files or deploys code.
-- POST /api/assess-web and POST /api/reason-findings require a verified customer account. Web assessment additionally requires a DNS-verified domain.
-
-Configure RESEND_API_KEY and ZEROFIND_FROM_EMAIL for email verification. Registration fails closed until both are configured. Set PUBLIC_APP_URL only if the production app URL changes. Database and email provider credentials must be configured in Vercel encrypted environment variables, never in source control.
-
-## Deployment setup still required
-1. Provision a PostgreSQL database on a provider/plan you approve and apply db/schema.sql.
-2. Add DATABASE_URL to Vercel Production as an encrypted secret.
-3. Configure a verified sender with Resend, then add RESEND_API_KEY and ZEROFIND_FROM_EMAIL.
-4. Redeploy and confirm the health endpoint reports database and email readiness.
-5. Create an AI Gateway key with an explicit expiry and spend cap, store it as AI_GATEWAY_API_KEY, then enable AI only after authenticated end-to-end tests.
-
-The current deployment has no PostgreSQL or email provider configured. These account, domain-proof, persistent-audit and remediation-decision APIs are implemented but cannot operate until the required services and schema are configured.
+Only assess assets you own or are explicitly authorized to test. Human review and approval are required before applying any fix or conducting broader testing. This tool is not a security certification and a clean report does not prove that software is secure.

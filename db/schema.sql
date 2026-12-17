@@ -72,3 +72,18 @@ CREATE TABLE IF NOT EXISTS zf_remediation_decisions (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS zf_remediation_user_created_idx ON zf_remediation_decisions(user_id, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS zf_sandbox_runs (
+  run_id UUID PRIMARY KEY,
+  user_id UUID NOT NULL REFERENCES zf_users(id) ON DELETE CASCADE,
+  filename TEXT NOT NULL,
+  source_hash TEXT NOT NULL,
+  proposed_source_hash TEXT NOT NULL,
+  selected_finding_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+  original_finding_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+  proposed_finding_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+  status TEXT NOT NULL CHECK (status IN ('preview_created','retest_passed','retest_needs_review')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  retested_at TIMESTAMPTZ
+);
+CREATE INDEX IF NOT EXISTS zf_sandbox_user_created_idx ON zf_sandbox_runs(user_id, created_at DESC);
