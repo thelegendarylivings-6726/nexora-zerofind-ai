@@ -81,7 +81,7 @@ jobs:
               await sleep(5000);
             }
             if (!ready) throw new Error("Latest production frontend/API did not become ready in time.");
-            const source = 'const api_key = "e2e-test-secret-value";\\neval(userInput);';
+            const source = ['const api_key = "e2e-test-secret-value";', 'eval(userInput);'].join(String.fromCharCode(10));
             const response = await fetch(base + "/api/analyze-source", {
               method: "POST",
               headers: { "content-type": "application/json" },
@@ -90,13 +90,16 @@ jobs:
             const payload = await response.json();
             if (!response.ok || !payload.ok) throw new Error("Production analysis request failed with HTTP " + response.status);
             const result = payload.result;
-            if (!result || result.engine.version !== "0.2.0" ||
-                result.status !== "completed_with_review_required" ||
-                !result.report.findings.some(x => x.id === "ZF001") ||
-                !result.report.findings.some(x => x.id === "ZF002") ||
-                result.safety.sourceExecuted !== false ||
-                JSON.stringify(payload).includes("e2e-test-secret-value")) {
-              throw new Error("Production analysis response did not satisfy the smoke-test assertions.");
+            const checks = {
+              engineVersion: Boolean(result && result.engine && result.engine.version === "0.2.0"),
+              reviewStatus: Boolean(result && result.status === "completed_with_review_required"),
+              hardcodedSecretFinding: Boolean(result && result.report && result.report.findings.some(x => x.id === "ZF001")),
+              dynamicEvaluationFinding: Boolean(result && result.report && result.report.findings.some(x => x.id === "ZF002")),
+              sourceNotExecuted: Boolean(result && result.safety && result.safety.sourceExecuted === false),
+              secretNotReturned: !JSON.stringify(payload).includes("e2e-test-secret-value")
+            };
+            if (Object.values(checks).some(value => value !== true)) {
+              throw new Error("Production analysis smoke assertions failed: " + JSON.stringify(checks));
             }
             console.log("Production smoke test passed: frontend, health, POST analysis, findings and secret non-disclosure.");
           }
